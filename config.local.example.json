@@ -1,0 +1,7 @@
+{
+  "sample_rate": 48000,
+  "buffer_frames": 480,
+  "capture_device": "",
+  "playback_device": "",
+  "monitor": false
+}

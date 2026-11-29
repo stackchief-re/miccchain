@@ -1,0 +1,20 @@
+# Local Python environment (created by setup.bat, contains absolute paths)
+.venv/
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# Per-machine settings: device names, buffer, monitor flag. The app creates
+# this file with defaults on the first start; config.local.example.json shows
+# the format.
+config.local.json
+*.broken
+
+# Logs (device names and stream details from this machine)
+logs/
+
+# Third-party VST3 binaries and their release archives are not source code.
+# Use Preferences -> "Download the 3 plugins" (SHA256-verified) instead.
+plugins/
+downloads/

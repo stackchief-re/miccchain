@@ -1,0 +1,6 @@
+# Pinned so a fresh setup.bat on another machine installs the exact set that
+# was tested here (the app is meant to be copied, not reinstalled).
+minihost==0.11.0
+pystray==0.19.5
+pillow==13.0.0
+pycaw==20260927

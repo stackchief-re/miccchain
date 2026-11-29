@@ -1,0 +1,13 @@
+{
+  "plugins": [
+    {
+      "path": "plugins/rnnoise.vst3",
+      "params": {
+        "VAD Threshold": "0.80",
+        "VAD Grace Period (10ms per unit)": "100",
+        "Retroactive VAD Grace Period (10ms per unit)": "5",
+        "Bypass": "Off"
+      }
+    }
+  ]
+}
