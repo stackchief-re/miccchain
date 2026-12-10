@@ -1,8 +1,10 @@
 """micchain - route a microphone through a VST3 chain into a virtual audio cable.
 
 Engine module: config, logging, device resolution, plugin chain. The window
-(gui.py) is the only entry point; plugins, config and logs all live in the
-project folder, nothing is installed system-wide.
+(gui.py) is the only entry point; plugins, the VB-Cable installer, config and
+logs all live in the project folder. Only the cable driver itself is installed
+system-wide - once, with a UAC prompt, because Windows has no other way to load
+a virtual audio device.
 
 Routing follows the MicVST approach (https://github.com/philipz794/MicVST):
   * input  - the default system microphone (or one picked in the UI);
@@ -42,8 +44,13 @@ CABLE_PATTERNS = (
     "Virtual Audio Cable", # VAC ("Line 1 (Virtual Audio Cable)")
 )
 
-# Download page for the recommended cable, offered from the Preferences menu.
+# The recommended cable ships with the project: the official, unmodified VB-Cable
+# driver pack is unpacked in cable/VB-Cable/, so a fresh clone installs it without
+# a download. CABLE_PAGE stays as the fallback and the documentation link.
 CABLE_PAGE = "https://vb-audio.com/Cable/"
+CABLE_DIR = ROOT / "cable" / "VB-Cable"
+CABLE_SETUP_X64 = CABLE_DIR / "VBCABLE_Setup_x64.exe"
+CABLE_SETUP_X86 = CABLE_DIR / "VBCABLE_Setup.exe"
 
 # The Speex plugin was replaced by elNoise 1.2.0, which bundles Speex, RNNoise
 # and RNNoise Lite in one VST3. The old bundle shares the plugin ID with the new
@@ -382,6 +389,18 @@ def detect_cable(devices: Sequence[dict[str, Any]]) -> dict[str, Any] | None:
     return None
 
 
+def cable_installer() -> Path | None:
+    """The VB-Cable setup program shipped in cable/, or None.
+
+    The folder carries the official, unmodified driver pack, so the window can
+    install the cable from here instead of sending the user to a download page.
+    """
+    for candidate in (CABLE_SETUP_X64, CABLE_SETUP_X86):
+        if candidate.exists():
+            return candidate
+    return None
+
+
 def enumerate_or_die() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     try:
         return enum_devices()
@@ -457,6 +476,7 @@ PLUGIN_SOURCES: tuple[dict[str, str], ...] = (
         "archive": "DeeGain-1.2.1-win64.zip",
         "member": "VST3/DeeGain.vst3",
         "url": "https://dotec-audio.com/release/?p=DeeGain&o=win",
+        "sha256": "8d95d08127b283d69b0483f4cb9150636d84152b4d1f0430d128d814ee48e580",
         "page": "https://dotec-audio.com/deegain.html",
         "note": "gain trim -20..+20 dB, 0 samples latency",
     },

@@ -14,3 +14,11 @@ LICENSE text eol=lf
 
 *.ico binary
 *.png binary
+
+# Vendored third-party files: keep them byte-identical to the releases they came
+# from (no EOL normalisation, no diff/merge), so the SHA256 checks stay valid.
+plugins/** binary
+downloads/** binary
+wheels/** binary
+cable/** binary
+cable/README.md text eol=lf

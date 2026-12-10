@@ -14,7 +14,16 @@ config.local.json
 # Logs (device names and stream details from this machine)
 logs/
 
-# Third-party VST3 binaries and their release archives are not source code.
-# Use Preferences -> "Download the 3 plugins" (SHA256-verified) instead.
-plugins/
-downloads/
+# A plugin archive that failed its SHA256 check is moved aside, not shipped.
+*.bad
+
+# The VST3 bundles in plugins/, the release archives in downloads/, the
+# VB-Cable installer in cable/ and the offline pip wheels in wheels/ ARE part
+# of the repository, so a clone runs without downloading anything.
+
+# Obsolete bundles kept on this machine only: RNNoise 1.10 and the old Speex
+# plugin were replaced by RNNoise 1.22 / elNoise in the shipped set.
+plugins/SpeexNoiseSuppression.vst3.disabled/
+downloads/win-rnnoise-v1.10.zip
+downloads/SpeexNoiseSuppression-v1.1.0-win64.zip
+downloads/elnoise-v1.1.0-SHA256SUMS.txt

@@ -134,6 +134,22 @@ def acquire_single_instance() -> bool:
         return True
 
 
+def run_elevated(executable: Path, arguments: str | None = None) -> bool:
+    """Start an installer with a UAC prompt. True when Windows launched it.
+
+    ShellExecuteW with "runas" is the only way to raise an already running,
+    non-elevated process: the installer needs administrator rights to load a
+    driver, and it must be started from a folder the elevated process can read.
+    """
+    try:
+        result = ctypes.windll.shell32.ShellExecuteW(
+            None, "runas", str(executable), arguments, str(executable.parent), 1
+        )
+        return int(result) > 32        # >32 is an HINSTANCE, <=32 is an error code
+    except Exception:  # noqa: BLE001
+        return False
+
+
 # --------------------------------------------------------------------------- #
 # Autostart (HKCU\...\Run)
 # --------------------------------------------------------------------------- #

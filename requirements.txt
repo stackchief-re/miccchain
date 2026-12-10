@@ -1,6 +1,10 @@
 # Pinned so a fresh setup.bat on another machine installs the exact set that
 # was tested here (the app is meant to be copied, not reinstalled).
+# pillow 13 dropped Python 3.10, so 3.10 gets the last build that supports it;
+# everything else is identical. setup.bat installs from wheels/ when present,
+# so this file also decides which offline wheels the folder must carry.
 minihost==0.11.0
 pystray==0.19.5
-pillow==13.0.0
+pillow==13.0.0; python_version >= "3.11"
+pillow==12.3.0; python_version < "3.11"
 pycaw==20260927

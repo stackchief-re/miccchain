@@ -40,6 +40,7 @@ from win32_ui import (
     load_hicon,
     load_icon_frame,
     refresh_autostart,
+    run_elevated,
     set_autostart,
     system_dpi,
     system_metric,
@@ -75,16 +76,21 @@ micchain - plugin and cable setup
 
 1. Virtual cable (VB-Cable)
    micchain sends the processed microphone into a playback device and the other
-   side records it back. That needs VB-Cable installed once:
-     * download VB-Cable from https://vb-audio.com/Cable/
-     * run VBCABLE_Setup_x64.exe as administrator, then REBOOT
+   side records it back. That needs VB-Cable installed once, and the official
+   installer already ships in this folder (cable/):
+     * Preferences -> "Install VB-Cable..." (asks for administrator rights)
+       or run cable\\VB-Cable\\VBCABLE_Setup_x64.exe as administrator yourself
+     * REBOOT when the installer finishes
    After the reboot the device list shows two new entries:
      CABLE Input  (playback) - micchain writes here
      CABLE Output (capture)  - OBS/Discord/Zoom read here
 
 2. The three plugins
-   Preferences -> "Download the 3 plugins" unpacks them into plugins/ and the
-   archives stay in downloads/. Nothing is installed system-wide.
+   They are already in the repository (plugins/), their release archives are in
+   downloads/, so a fresh copy runs without downloading anything. Nothing is
+   installed system-wide. Preferences -> "Download the 3 plugins" re-unpacks or
+   updates them from those archives (SHA256-checked, network only if an archive
+   is missing).
      RNNoise   neural noise suppression, reports 30 ms latency, needs 48 kHz
      DeeGain   trim -20..+20 dB, 0 samples latency, drives the Gain slider
      elNoise   Speex + RNNoise + RNNoise Lite, mono by default, 10 ms latency
@@ -418,11 +424,13 @@ class App(tk.Tk):
                 label=f"{source['name']} page",
                 command=lambda s=source: self._open_page(s["page"]),
             )
+        prefs.add_command(label="VB-Cable page",
+                          command=lambda: self._open_page(core.CABLE_PAGE))
         prefs.add_separator()
+        prefs.add_command(label="Install VB-Cable...",
+                          command=self._install_cable)
         prefs.add_command(label="Download the 3 plugins",
                           command=self._download_plugins)
-        prefs.add_command(label="Download VB-Cable...",
-                          command=lambda: self._open_page(core.CABLE_PAGE))
         prefs.add_command(label="Plugin install guide...",
                           command=self._open_guide)
         prefs.add_separator()
@@ -1141,8 +1149,9 @@ class App(tk.Tk):
     def _missing_plugins(self) -> list[str]:
         """Bundles named in the chain whose files are not in plugins/ yet.
 
-        A fresh clone has no plugins/ at all (the binaries are not in the
-        repository), so the first start would only fail with "Plugin not found".
+        The bundles ship with the repository, so this normally only fires after a
+        plugin folder was deleted or a config.json from another machine lists a
+        plugin that is not here.
         """
         missing: list[str] = []
         for entry in self.cfg.get("plugins") or []:
@@ -1169,7 +1178,7 @@ class App(tk.Tk):
                 APP_TITLE,
                 "These plugins are not in the plugins/ folder yet:\n\n"
                 + "\n".join(f"  {name}" for name in missing)
-                + "\n\nDownload the three bundled plugins now?\n"
+                + "\n\nUnpack the bundled copies from downloads/ now?\n"
                 "(SHA256-checked, the stream starts when they are in place.)",
             ):
                 self._download_plugins()
@@ -1183,6 +1192,39 @@ class App(tk.Tk):
             webbrowser.open(url)
         except Exception as exc:  # noqa: BLE001
             self._log(f"Could not open {url}: {exc}")
+
+    def _install_cable(self) -> None:
+        """Run the VB-Cable installer that ships in cable/, elevated.
+
+        The driver needs administrator rights, so this is the one action that
+        leaves the "nothing is installed system-wide" rule - once, with a UAC
+        prompt, and it is the same installer the user would start by hand.
+        """
+        setup = core.cable_installer()
+        if setup is None:
+            self._log("cable/ has no VB-Cable installer - opening the download page.")
+            self._open_page(core.CABLE_PAGE)
+            return
+        cable = core.detect_cable(self._playback_devs)
+        if cable is not None and not messagebox.askyesno(
+            APP_TITLE,
+            "VB-Cable is already installed - the output list shows\n\n"
+            f"  {cable['name']}\n\n"
+            "Run the installer again anyway?",
+        ):
+            return
+        if not run_elevated(setup):
+            self._log("Could not start the VB-Cable installer - administrator "
+                      "rights refused? Run cable\\VB-Cable\\VBCABLE_Setup_x64.exe "
+                      "by hand.")
+            return
+        self._log(f"VB-Cable installer started ({setup.name}). Reboot afterwards.")
+        messagebox.showinfo(
+            APP_TITLE,
+            "The VB-Cable installer is running.\n\n"
+            "Finish it, then REBOOT: the CABLE Input / CABLE Output devices only "
+            "appear after the reboot. Then press Refresh.",
+        )
 
     def _toggle_monitor(self) -> None:
         enabled = bool(self.monitor_var.get())
@@ -1238,7 +1280,11 @@ class App(tk.Tk):
             self.monitor_var.set(False)
 
     def _download_plugins(self) -> None:
-        """Unpack the bundled plugins, downloading them when they are missing."""
+        """Unpack the bundled plugins from downloads/ (shipped with the project).
+
+        The archives travel with the folder, so this is a repair/update path: it
+        only reaches the network when an archive is missing or corrupted.
+        """
         if self._downloading:
             return
         self._downloading = True
@@ -1307,6 +1353,8 @@ class App(tk.Tk):
         ttk.Button(buttons, text="Close", command=window.destroy).pack(side="right")
         ttk.Button(buttons, text="Download the 3 plugins",
                    command=self._download_plugins).pack(side="right", padx=(0, 6))
+        ttk.Button(buttons, text="Install VB-Cable...",
+                   command=self._install_cable).pack(side="right", padx=(0, 6))
 
         self._center_over_parent(window, vertical_divisor=4)
 

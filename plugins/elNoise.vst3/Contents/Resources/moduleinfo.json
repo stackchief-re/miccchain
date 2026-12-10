@@ -1,0 +1,32 @@
+{
+  "Name": "elNoise",
+  "Version": "1.2.0",
+  "Factory Info": {
+    "Vendor": "elem3n7ary",
+    "URL": "https://github.com/elem3n7ary/elnoise",
+    "E-Mail": "",
+    "Flags": {
+      "Unicode": true,
+      "Classes Discardable": false,
+      "Component Non Discardable": false,
+    },
+  },
+  "Classes": [
+    {
+      "CID": "5A3C1E709B2F4D18A6C47D023E8B5F91",
+      "Category": "Audio Module Class",
+      "Name": "elNoise",
+      "Vendor": "elem3n7ary",
+      "Version": "1.2.0",
+      "SDKVersion": "VST 3.8.1",
+      "Sub Categories": [
+        "Fx",
+        "Restoration",
+      ],
+      "Class Flags": 2,
+      "Cardinality": 2147483647,
+      "Snapshots": [
+      ],
+    },
+  ],
+}

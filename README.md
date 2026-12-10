@@ -4,16 +4,18 @@ Microphone -> VST3 chain (RNNoise and any other effects) -> virtual audio cable.
 OBS / Discord / Zoom then see the result as a normal microphone: **CABLE Output**.
 
 Everything lives in this folder: the `.venv` environment, plugins in `plugins/`,
-settings in `config.json` + `config.local.json`, log in `logs/micchain.log`, app
-icon in `assets/`.
-Nothing is installed system-wide (a system Python is only needed to create
-`.venv`). Runtime dependencies: `minihost`, `pystray`, `pillow`, `pycaw`
+their release archives in `downloads/`, the VB-Cable installer in `cable/`,
+settings in `config.json` + `config.local.json`, log in `logs/micchain.log`,
+offline pip wheels in `wheels/`, app icon in `assets/`.
+Nothing is installed system-wide except the cable driver itself (once, with a
+UAC prompt - Windows has no other way to load a virtual audio device).
+Runtime dependencies: `minihost`, `pystray`, `pillow`, `pycaw`
 (see `requirements.txt`).
 
-The VST3 binaries in `plugins/` and the release archives in `downloads/` are
-**not** part of the repository: they are third-party builds under their own
-licenses. The app downloads them itself (SHA256-checked) on the first start or
-from **Preferences -> Download the 3 plugins**.
+The VST3 binaries, the plugin archives, the VB-Cable driver pack and the pip
+wheels are **committed to the repository**, so a clone runs without downloading
+anything. The app can still fetch or repair them itself (SHA256-checked) from
+**Preferences -> Download the 3 plugins** when an archive is missing.
 
 The routing mirrors [MicVST](https://github.com/philipz794/MicVST) (C++/JUCE):
 default system microphone on the input, priority search for a virtual cable on
@@ -33,18 +35,22 @@ run.bat
 ```
 
 Windows only. A system Python 3.10+ is needed once to create `.venv`;
-everything else stays inside the folder.
+everything else stays inside the folder. `setup.bat` installs the dependencies
+from `wheels/` when they cover the local Python (no network needed) and falls
+back to PyPI otherwise. The plugins and the VB-Cable installer are already in
+the clone.
 
 ## Quick start
 
-1. **VB-Cable** must be installed - one-time, as administrator, then reboot
-   (link under **Preferences -> Download VB-Cable...**).
+1. **VB-Cable** must be installed - one-time, as administrator, then reboot.
+   The official installer ships in `cable/`: **Preferences -> Install VB-Cable...**
+   (or run `cable\VB-Cable\VBCABLE_Setup_x64.exe` by hand as administrator).
 2. `setup.bat` - once: creates `.venv` and installs the pinned requirements
-   (`minihost`, `pystray`, `pillow`, `pycaw`). It refuses Python older than 3.10.
-3. `run.bat` - opens the window. On the first start it offers to download the
-   three plugins; accept, or use **Preferences -> Download the 3 plugins** later.
-   The stream **starts by itself** as soon as the chain is complete - there is no
-   Start press. Pick input/output only if the defaults are wrong.
+   (`minihost`, `pystray`, `pillow`, `pycaw`) from `wheels/`. It refuses
+   Python older than 3.10.
+3. `run.bat` - opens the window. The chain is complete from the first start (the
+   three plugins are in the clone), so the stream **starts by itself** - there is
+   no Start press. Pick input/output only if the defaults are wrong.
 4. In OBS/Discord select the microphone **`CABLE Output (VB-Audio Virtual Cable)`**.
 
 ## Window (tkinter)
@@ -58,8 +64,9 @@ audio chain:
 | **Mute microphone (Ctrl+Alt+M)** | mutes the cable endpoint (`CABLE Input`) without touching the stream, so OBS/Discord get silence instantly. Works from the window menu, the tray and the global hotkey. |
 | **Start with Windows (autostart)** | adds or removes one value, `micchain`, under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. At logon Windows runs `.venv\Scripts\pythonw.exe -X utf8 gui.py` - the same three things `run.bat` does (UTF-8, project folder, `pythonw`), so no console window flashes. Needs no administrator rights, and **Task Manager > Startup apps** lists it too. The choice lives in the registry, not in `config.json`. |
 | **RNNoise / DeeGain / elNoise page** | opens the plugin's home page in the browser |
-| **Download the 3 plugins** | unpacks the three bundles into `plugins/` and **updates an outdated bundle** (the installed binary is compared with the archive), using `downloads/*.zip` when present and downloading only what is missing. The GitHub archives are checked against their SHA256. The stream is stopped and restarted when a bundle must be replaced. Runs in the background, the log shows progress. This is what a fresh clone needs - the binaries are not in the repository - so the first start offers it automatically. |
-| **Download VB-Cable...** | opens the VB-Cable page (https://vb-audio.com/Cable/) - install it once as administrator and reboot. |
+| **Download the 3 plugins** | unpacks the three bundles into `plugins/` and **updates an outdated bundle** (the installed binary is compared with the archive), using the shipped `downloads/*.zip` and downloading only what is missing. The archives are checked against their SHA256. The stream is stopped and restarted when a bundle must be replaced. Runs in the background, the log shows progress. The bundles are already in the repository, so this is a repair/update path. |
+| **Install VB-Cable...** | starts the official driver setup that ships in `cable/VB-Cable/` with a UAC prompt (administrator rights are required to load a driver), then asks for the reboot that makes `CABLE Input`/`CABLE Output` appear. If the folder is empty it falls back to the VB-Cable page. |
+| **VB-Cable page** | opens https://vb-audio.com/Cable/ - origin, donationware note and updates. |
 | **Plugin install guide...** | a window with the cable setup, the three plugins, troubleshooting and the "voice heard twice" fix |
 | **Exit** | quits the app (same as the tray menu) |
 
@@ -251,25 +258,35 @@ The settings are split by what they describe:
 
 ## Portable use
 
-The folder is self-contained: `.venv`, `plugins/`, `downloads/`, the configs,
-`logs/`, the icon - nothing is installed system-wide and no path outside the
-folder is used (the autostart entry is the one exception, see below).
+The folder is self-contained: `.venv`, `plugins/`, `downloads/`, `cable/`,
+`wheels/`, the configs, `logs/`, the icon - no path outside the folder is used
+(the autostart entry and the installed cable driver are the two exceptions, see
+below).
 
 To move it to another PC or a USB drive:
 
-1. Copy the whole folder.
+1. Copy the whole folder, or just `git clone` it: the plugins, the archives, the
+   VB-Cable installer and the pip wheels are part of the repository.
 2. Delete `.venv` (it contains absolute paths) and `config.local.json` (device
    names of the old machine) from the copy.
 3. Run `setup.bat` once: it checks for Python 3.10+ and installs the pinned
-   versions from `requirements.txt`.
+   versions from `requirements.txt` out of `wheels/` - no network needed.
 4. Run `run.bat`. `config.local.json` is created with defaults and the devices
    are auto-detected; pick them if the defaults are wrong.
 
-`plugins/` and `downloads/` are plain files, so the chain and the archives
-travel with the folder - or the app recreates them from **Download the 3
-plugins**. Plugin paths in `config.json` are relative, so they survive a
-different drive letter or folder name; only a plugin that lives outside the
-folder is stored as `../../...` and needs the same neighbour layout.
+`plugins/`, `downloads/` and `cable/` are plain files, so the chain, the
+archives and the installer travel with the folder - or the app recreates the
+bundles from **Download the 3 plugins**. Plugin paths in `config.json` are
+relative, so they survive a different drive letter or folder name; only a plugin
+that lives outside the folder is stored as `../../...` and needs the same
+neighbour layout.
+
+`tools/check_bundles.py` re-checks everything that ships inside the folder
+(SHA256 of the archives and the cable pack, the installed bundles, the wheels):
+
+```
+.venv\Scripts\python.exe tools\check_bundles.py
+```
 
 Autostart is the only thing stored outside the folder (`HKCU\...\Run`). It
 holds an absolute path, so after moving the folder it is rewritten on the next
@@ -278,7 +295,7 @@ removable drive that is not always plugged in, turn autostart off.
 
 ## Noise suppression
 
-Two noise-suppression plugins come with the app (downloaded into `plugins/`);
+Two noise-suppression plugins ship in `plugins/`;
 use **one at a time** - they do the same job, so stacking them only costs CPU
 and smears the voice.
 
@@ -331,6 +348,10 @@ the level OBS/Discord receive.
   level in OBS/Discord while setting it.
 
 ## Plugins
+
+All three bundles ship in `plugins/`, their untouched release archives in
+`downloads/` (SHA256 pinned in `main.py`, re-checked by
+`tools/check_bundles.py`).
 
 RNNoise from [werman/noise-suppression-for-voice v1.22](https://github.com/werman/noise-suppression-for-voice/releases)
 (`plugins/rnnoise.vst3`; the release archive is kept in `downloads/`).
@@ -416,8 +437,11 @@ micchain/
   assets/            micchain.ico (+ .png preview)
   tests/             unittest suite for the pure engine helpers
   tools/make_icon.py regenerates the icon (one drawing per size)
-  plugins/           VST3 plugins (rnnoise, elNoise, DeeGain) - downloaded
-  downloads/         release archives + SHA256SUMS - downloaded
+  tools/check_bundles.py  verifies the shipped archives, bundles and wheels
+  plugins/           VST3 plugins (rnnoise, elNoise, DeeGain) - committed
+  downloads/         their release archives, SHA256-pinned - committed
+  cable/             official VB-Cable driver pack + installer - committed
+  wheels/            offline pip wheels for Python 3.10-3.14 - committed
   logs/              micchain.log (+ rotated backups) - git-ignored
   .venv/             local Python environment - git-ignored
   LICENSE            MIT
@@ -442,5 +466,17 @@ uses RNNoise, SpeexDSP (BSD-3-Clause) and the VST3 SDK (MIT).
 DeeGain is freeware by DOTEC-AUDIO (see the EULA in its zip).
 VB-Cable is a free driver by VB-Audio.
 The routing idea comes from MicVST (GPL-3.0); the code here is independent Python.
-The bundled plugins are downloaded at runtime and are not redistributed by this
-repository.
+
+The GPL bundles are redistributed here as released, together with their
+archives, which is what the GPL allows. **The other two are different:**
+
+* `cable/` carries the unmodified VB-Cable pack, which its licence permits as
+  is (no modification, no integration into another installer) provided the
+  origin (www.vb-cable.com) and its donationware model are mentioned - see
+  `cable/README.md`. Repackaging the driver into an installer of our own would
+  need VB-Audio's permission.
+* `downloads/DeeGain-1.2.1-win64.zip` is DOTEC-AUDIO freeware; its EULA is the
+  one to read before publishing this folder. If that is a problem, delete
+  `downloads/DeeGain-1.2.1-win64.zip` + `plugins/DeeGain.vst3`, keep the folder
+  private, or fetch DeeGain through the app (`Preferences -> Download the 3
+  plugins`) on the target machine instead.
